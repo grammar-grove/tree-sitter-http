@@ -1621,13 +1621,45 @@
                   ]
                 },
                 {
-                  "type": "PATTERN",
-                  "value": "\\p{Zs}+",
-                  "flags": "u"
-                },
-                {
-                  "type": "PATTERN",
-                  "value": ".*\\{"
+                  "type": "CHOICE",
+                  "members": [
+                    {
+                      "type": "SEQ",
+                      "members": [
+                        {
+                          "type": "PATTERN",
+                          "value": "\\p{Zs}+",
+                          "flags": "u"
+                        },
+                        {
+                          "type": "PATTERN",
+                          "value": ".*\\{"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "SEQ",
+                      "members": [
+                        {
+                          "type": "CHOICE",
+                          "members": [
+                            {
+                              "type": "PATTERN",
+                              "value": "\\p{Zs}+",
+                              "flags": "u"
+                            },
+                            {
+                              "type": "BLANK"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "PATTERN",
+                          "value": "[^\\r\\n(){]*\\([^()]*\\)[^\\r\\n(){]*\\{"
+                        }
+                      ]
+                    }
+                  ]
                 },
                 {
                   "type": "TOKEN",

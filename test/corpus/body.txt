@@ -468,3 +468,58 @@ Content-Type: application/json
       name: (header_entity)
       value: (value))
     body: (json_body))))
+
+====================================
+GraphQL variable definitions on several lines
+====================================
+POST https://example.com/graphql
+
+query Books(
+  $author: String,
+  $limit: Int = 10
+) {
+  books(author: $author, limit: $limit) { title }
+}
+---
+
+(document
+  (section
+    request: (request
+      method: (method)
+      url: (target_url)
+      body: (graphql_body
+        (graphql_data)))))
+
+====================================
+GraphQL mutation without a space before variables
+====================================
+POST https://example.com/graphql
+
+mutation($input: BookInput = {title: "x"}) {
+  add(input: $input) { id }
+}
+---
+
+(document
+  (section
+    request: (request
+      method: (method)
+      url: (target_url)
+      body: (graphql_body
+        (graphql_data)))))
+
+====================================
+Unterminated GraphQL variable definitions stay a plain body
+====================================
+POST https://example.com/graphql
+
+query Books(
+  $author: String
+---
+
+(document
+  (section
+    request: (request
+      method: (method)
+      url: (target_url)
+      body: (raw_body))))

@@ -1,0 +1,33 @@
+{
+  "$schema": "https://tree-sitter.github.io/tree-sitter/assets/schemas/config.schema.json",
+  "grammars": [
+    {
+      "name": "http",
+      "camelcase": "Http",
+      "scope": "source.http",
+      "path": ".",
+      "file-types": ["http", "rest"],
+      "highlights": "queries/highlights.scm",
+      "injections": "queries/injections.scm",
+      "injection-regex": "^http$"
+    }
+  ],
+  "metadata": {
+    "version": "3.1.0",
+    "license": "MIT",
+    "description": "HTTP request files grammar for tree-sitter",
+    "authors": [
+      {
+        "name": "NTBBloodbath",
+        "email": "bloodbathalchemist@protonmail.com"
+      },
+      {
+        "name": "Seongmin Lee",
+        "email": "boltlessengineer@gmail.com"
+      }
+    ],
+    "links": {
+      "repository": "https://github.com/grammar-grove/tree-sitter-http"
+    }
+  }
+}
