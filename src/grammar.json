@@ -1306,58 +1306,45 @@
           }
         },
         {
-          "type": "TOKEN",
+          "type": "REPEAT",
           "content": {
             "type": "CHOICE",
             "members": [
               {
-                "type": "STRING",
-                "value": "\n"
+                "type": "TOKEN",
+                "content": {
+                  "type": "PATTERN",
+                  "value": "[^%\\r\\n]+"
+                }
               },
               {
-                "type": "STRING",
-                "value": "\r"
+                "type": "TOKEN",
+                "content": {
+                  "type": "PATTERN",
+                  "value": "%"
+                }
               },
               {
-                "type": "STRING",
-                "value": "\r\n"
+                "type": "TOKEN",
+                "content": {
+                  "type": "CHOICE",
+                  "members": [
+                    {
+                      "type": "STRING",
+                      "value": "\n"
+                    },
+                    {
+                      "type": "STRING",
+                      "value": "\r"
+                    },
+                    {
+                      "type": "STRING",
+                      "value": "\r\n"
+                    }
+                  ]
+                }
               }
             ]
-          }
-        },
-        {
-          "type": "REPEAT",
-          "content": {
-            "type": "TOKEN",
-            "content": {
-              "type": "SEQ",
-              "members": [
-                {
-                  "type": "PATTERN",
-                  "value": ".*"
-                },
-                {
-                  "type": "TOKEN",
-                  "content": {
-                    "type": "CHOICE",
-                    "members": [
-                      {
-                        "type": "STRING",
-                        "value": "\n"
-                      },
-                      {
-                        "type": "STRING",
-                        "value": "\r"
-                      },
-                      {
-                        "type": "STRING",
-                        "value": "\r\n"
-                      }
-                    ]
-                  }
-                }
-              ]
-            }
           }
         },
         {

@@ -523,3 +523,24 @@ query Books(
       method: (method)
       url: (target_url)
       body: (raw_body))))
+
+==================================================
+Scripts that open, hold code and close on one line
+==================================================
+
+< {% request.variables.set("a", "100%") %}
+GET http://example.com
+
+> {% client.global.set("t", response.body.token); %}
+
+---
+
+(document
+  (section
+    (pre_request_script
+      (script))
+    request: (request
+      method: (method)
+      url: (target_url)
+      (res_handler_script
+        (script)))))

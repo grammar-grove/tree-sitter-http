@@ -157,7 +157,8 @@ module.exports = grammar({
     pre_request_script: ($) => seq("<", WS, choice($.script, $.path), choice(token(repeat1(NL)), eof())),
     res_handler_script: ($) =>
       seq(token(prec(PREC.REQ_SEPARATOR, ">")), WS, choice($.script, $.path), choice(token(repeat1(NL)), eof())),
-    script: (_) => seq(token(prec(1, "{%")), NL, repeat(LINE_TAIL), token(prec(1, "%}"))),
+    // As in the JetBrains HTTP client, a script ends at the first `%}`, on the line that opens it or a later one.
+    script: (_) => seq(token(prec(1, "{%")), repeat(choice(token(/[^%\r\n]+/), token(/%/), NL)), token(prec(1, "%}"))),
 
     res_redirect: ($) =>
       seq(token(prec(PREC.REQ_SEPARATOR, />>!?/)), WS, field("path", $.path), choice(token(repeat1(NL)), eof())),
