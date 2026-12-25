@@ -544,3 +544,46 @@ GET http://example.com
       url: (target_url)
       (res_handler_script
         (script)))))
+
+==================
+Comment lines in a body end at the line break
+==================
+POST https://example.org/login
+
+user=alice
+#username=bob@example.org&password=x
+#
+# old value
+pass=secret
+
+###
+GET https://example.org/
+
+---
+
+(document
+  (section
+    request: (request
+      method: (method)
+      url: (target_url)
+      body: (raw_body)))
+  (section
+    (request_separator)
+    request: (request
+      method: (method)
+      url: (target_url))))
+
+==================
+An empty comment does not take the next line
+==================
+#
+GET https://example.org/
+
+---
+
+(document
+  (section
+    (comment)
+    request: (request
+      method: (method)
+      url: (target_url))))

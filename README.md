@@ -17,6 +17,16 @@ This grammar is consumed by [tree-sitter-language-pack](https://github.com/xberg
 pins it by commit. Versions are GitHub tags and releases; it is not published to any package registry. To release, raise
 `metadata.version` in `tree-sitter.json`: CI tags it once the checks pass on `main`.
 
+## Limitations
+
+Tool extensions beyond the request file syntax are not parsed:
+
+- httpYac global scripts (`<! {% %}`, `{{ ... }}` script blocks) and annotations without a comment marker
+  (`@name("x")` on its own line).
+- Triple braces (`{{{name}}}`) and templates that do not start with a variable name (`{{= expression }}`) are errors:
+  a variable is a name followed by optional arguments.
+- A body starts after a blank line; a line directly below the headers that is not a header is an error.
+
 ## Develop
 
 Install [mise](https://mise.jdx.dev) and a C compiler, then:

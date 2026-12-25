@@ -493,6 +493,16 @@
     "type": "variable",
     "named": true,
     "fields": {
+      "arguments": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "variable_arguments",
+            "named": true
+          }
+        ]
+      },
       "name": {
         "multiple": false,
         "required": true,
@@ -582,6 +592,10 @@
   },
   {
     "type": "status_text",
+    "named": true
+  },
+  {
+    "type": "variable_arguments",
     "named": true
   },
   {

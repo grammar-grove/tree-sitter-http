@@ -196,3 +196,36 @@ GET https://jsonplaceholder.typicode.com/posts/{{postId}}
     url: (target_url
       (variable
         name: (identifier))))))
+
+==================
+Dynamic variables with arguments and suffixes
+==================
+@token = {{$dotenv API_TOKEN}}
+GET https://example.org/{{res.body.items[0].id}}?n={{ $randomInt 1 10 }}
+Authorization: Bearer {{$auth.token("admin")}}
+
+---
+
+(document
+  (section
+    (variable_declaration
+      name: (identifier)
+      value: (value
+        (variable
+          name: (identifier)
+          arguments: (variable_arguments))))
+    request: (request
+      method: (method)
+      url: (target_url
+        (variable
+          name: (identifier)
+          arguments: (variable_arguments))
+        (variable
+          name: (identifier)
+          arguments: (variable_arguments)))
+      header: (header
+        name: (header_entity)
+        value: (value
+          (variable
+            name: (identifier)
+            arguments: (variable_arguments)))))))

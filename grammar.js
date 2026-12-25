@@ -7,6 +7,7 @@ const PREC = {
   RAW_BODY: 3,
   GRAPQL_JSON_PREFIX: 4,
   COMMENT_PREFIX: 5,
+  RAW_COMMENT: 6,
   REQ_SEPARATOR: 9,
 };
 
@@ -16,7 +17,10 @@ const WS = /\p{Zs}+/u;
 const NL = token(choice("\n", "\r", "\r\n"));
 const LINE_TAIL = token(seq(/.*/, NL));
 const ESCAPED = token(/\\[^\n\r]/);
-const COMMENT_PREFIX = token(prec(PREC.COMMENT_PREFIX, choice(/#\s*/, /\/\/\s*/)));
+// The blanks after the marker stop at the line break: a comment that crossed it would take the next line with it.
+const COMMENT_START = choice(/#[\t\f\v\p{Zs}]*/u, /\/\/[\t\f\v\p{Zs}]*/u);
+const COMMENT_TEXT = /[^@\t\f\v\p{Zs}\r\n][^\r\n]*/u;
+const COMMENT_PREFIX = token(prec(PREC.COMMENT_PREFIX, COMMENT_START));
 
 // A line ends at a line break or at the end of input. This is a function
 // rather than a rule: a rule that can match nothing leaves an empty node at the
@@ -36,7 +40,7 @@ module.exports = grammar({
   name: "http",
 
   extras: (_) => [],
-  conflicts: ($) => [[$.target_url], [$.raw_body], [$._raw_body], [$._section_content]],
+  conflicts: ($) => [[$.target_url]],
   inline: ($) => [$._target_url_line, $.__body],
 
   rules: {
@@ -70,18 +74,20 @@ module.exports = grammar({
 
     section: ($) => prec.right(choice(seq($.request_separator, optional($._section_content)), $._section_content)),
 
-    // NOTE: grammatically, each request section should contain only single `$.request` node
-    // we are allowing multiple `$.request` nodes here to lower the parser size
+    // What precedes a request is a `repeat`: as right recursion it made parse time grow with the square of the
+    // number of comment, variable and blank lines.
     _section_content: ($) =>
-      choice(
-        seq($._blank_line, optional($._section_content)),
-        seq($.comment, optional($._section_content)),
-        seq($.variable_declaration, optional($._section_content)),
-        seq($.pre_request_script, optional($._section_content)),
-        // field to easily find request node in each section
-        field("request", $.request),
-        field("response", $.response),
+      prec.right(
+        choice(
+          seq(
+            repeat1(choice($._blank_line, $.comment, $.variable_declaration, $.pre_request_script)),
+            // field to easily find request node in each section
+            optional($._message),
+          ),
+          $._message,
+        ),
       ),
+    _message: ($) => choice(field("request", $.request), field("response", $.response)),
 
     // LIST http verb is arbitrary and required to use vaultproject
     method: (_) => /(OPTIONS|GET|HEAD|POST|PUT|DELETE|TRACE|CONNECT|PATCH|LIST|GRAPHQL|WEBSOCKET)/,
@@ -150,9 +156,18 @@ module.exports = grammar({
         eol(),
       ),
 
-    // {{foo}} {{$bar}} {{ fizzbuzz }}
+    // {{foo}} {{$bar}} {{ fizzbuzz }} {{$randomInt 1 10}} {{res.body.items[0].id}} {{$auth.token("id")}}
     variable: ($) =>
-      seq(token(prec(1, "{{")), optional(WS), field("name", $.identifier), optional(WS), token(prec(1, "}}"))),
+      seq(
+        token(prec(1, "{{")),
+        optional(WS),
+        field("name", $.identifier),
+        optional(choice(WS, field("arguments", $.variable_arguments))),
+        token(prec(1, "}}")),
+      ),
+    // What follows the name on the same line: blank-separated arguments, or an index or call suffix.
+    variable_arguments: (_) =>
+      token(choice(/[\t\p{Zs}]+[^\t\p{Zs}\r\n{}][^\r\n{}]*/u, /[^\t\p{Zs}\r\n{}A-Za-z_.$\d\u00A1-\uFFFF-][^\r\n{}]*/u)),
 
     pre_request_script: ($) => seq("<", WS, choice($.script, $.path), choice(token(repeat1(NL)), eof())),
     res_handler_script: ($) =>
@@ -216,6 +231,7 @@ module.exports = grammar({
           repeat(
             choice(
               $.comment,
+              alias($._raw_comment_line, $.comment),
               seq($.external_body, choice(WS, eol())),
               token(prec(2, /<[^\s@]/)),
               token(prec(2, "--")),
@@ -229,30 +245,27 @@ module.exports = grammar({
       ),
 
     raw_body: ($) =>
-      seq(
-        choice(token(prec(1, seq(/.+/, NL))), lastLine(1), seq(COMMENT_PREFIX, $._not_comment)),
-        optional($._raw_body),
-      ),
+      prec.right(seq(choice(token(prec(1, seq(/.+/, NL))), lastLine(1), $._raw_comment_line), optional($._raw_body))),
     _raw_body: ($) =>
-      seq(
-        choice(
-          token(prec(PREC.RAW_BODY, LINE_TAIL)),
-          // Not PREC.RAW_BODY: a token that wins every conflict is
-          // also lexed during error recovery, where it turns whole
-          // lines into errors.
-          lastLine(PREC.BODY_PREFIX),
-          seq(COMMENT_PREFIX, $._not_comment),
+      prec.right(
+        seq(
+          choice(
+            token(prec(PREC.RAW_BODY, LINE_TAIL)),
+            // Not PREC.RAW_BODY: a token that wins every conflict is
+            // also lexed during error recovery, where it turns whole
+            // lines into errors.
+            lastLine(PREC.BODY_PREFIX),
+            $._raw_comment_line,
+          ),
+          optional($._raw_body),
         ),
-        optional($._raw_body),
       ),
-    _not_comment: (_) =>
-      choice(
-        token(seq(/[^@]*/, NL)),
-        // Unlike the token above, this stops at the line break, so it
-        // cannot win over that token before the end of input.
-        seq(token(/[^@\r\n]+/), eof()),
-      ),
-
+    // A body line that starts with a comment marker but declares no variable. It is a single token so that the
+    // parser does not have to end the body before it has seen whether an `@` follows the marker.
+    _raw_comment_line: ($) => choice($._raw_comment, seq($._raw_comment_text, eof())),
+    _raw_comment: (_) =>
+      token(prec(PREC.RAW_COMMENT, seq(COMMENT_START, optional(COMMENT_TEXT), choice("\n", "\r", "\r\n")))),
+    _raw_comment_text: (_) => token(prec(PREC.RAW_COMMENT, seq(COMMENT_START, COMMENT_TEXT))),
     header_entity: (_) => /[\w\-]+/,
     identifier: (_) => /[A-Za-z_.\$\d\u00A1-\uFFFF-]+/,
     path: ($) => prec.right(repeat1(choice(WORD_CHAR, PUNCTUATION, $.variable, ESCAPED))),
